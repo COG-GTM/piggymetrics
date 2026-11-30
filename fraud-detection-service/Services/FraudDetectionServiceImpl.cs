@@ -26,6 +26,10 @@ namespace PiggyMetrics.FraudDetection.Services
         {
             _alerts = database.GetCollection<FraudAlert>("fraud_alerts");
             _transactions = database.GetCollection<Transaction>("analyzed_transactions");
+            _transactions.Indexes.CreateOne(new CreateIndexModel<Transaction>(
+                Builders<Transaction>.IndexKeys
+                    .Ascending(t => t.AccountName)
+                    .Ascending(t => t.Timestamp)));
             _ruleRepository = ruleRepository;
             _accountClient = accountClient;
         }
