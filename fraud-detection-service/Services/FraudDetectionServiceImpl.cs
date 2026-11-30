@@ -26,10 +26,13 @@ namespace PiggyMetrics.FraudDetection.Services
         {
             _alerts = database.GetCollection<FraudAlert>("fraud_alerts");
             _transactions = database.GetCollection<Transaction>("analyzed_transactions");
-            _transactions.Indexes.CreateOne(new CreateIndexModel<Transaction>(
-                Builders<Transaction>.IndexKeys
-                    .Ascending(t => t.AccountName)
-                    .Ascending(t => t.Timestamp)));
+            // Background build off the request path; if it fails, the velocity count just scans as before.
+            _transactions.Indexes.CreateOneAsync(new CreateIndexModel<Transaction>(
+                    Builders<Transaction>.IndexKeys
+                        .Ascending(t => t.AccountName)
+                        .Ascending(t => t.Timestamp),
+                    new CreateIndexOptions { Background = true }))
+                .ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
             _ruleRepository = ruleRepository;
             _accountClient = accountClient;
         }
