@@ -32,7 +32,9 @@ namespace PiggyMetrics.FraudDetection.Services
                         .Ascending(t => t.AccountName)
                         .Ascending(t => t.Timestamp),
                     new CreateIndexOptions { Background = true }))
-                .ContinueWith(t => t.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                .ContinueWith(t => Console.Error.WriteLine(
+                        $"analyzed_transactions index creation failed; velocity counts will scan until restart: {t.Exception?.GetBaseException().Message}"),
+                    TaskContinuationOptions.OnlyOnFaulted);
             _ruleRepository = ruleRepository;
             _accountClient = accountClient;
         }
