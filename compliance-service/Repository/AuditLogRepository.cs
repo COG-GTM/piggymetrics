@@ -21,6 +21,15 @@ namespace PiggyMetrics.Compliance.Repository
         public AuditLogRepository(IMongoDatabase database)
         {
             _logs = database.GetCollection<AuditLog>("audit_logs");
+            // Background build off the request path; if it fails, audit trail reads just scan as before.
+            _logs.Indexes.CreateOneAsync(new CreateIndexModel<AuditLog>(
+                    Builders<AuditLog>.IndexKeys
+                        .Ascending(l => l.AccountName)
+                        .Descending(l => l.Timestamp),
+                    new CreateIndexOptions { Background = true }))
+                .ContinueWith(t => Console.Error.WriteLine(
+                        $"audit_logs index creation failed; audit trail reads will scan until restart: {t.Exception?.GetBaseException().Message}"),
+                    TaskContinuationOptions.OnlyOnFaulted);
         }
 
         public async Task<AuditLog> Create(AuditLog log)
